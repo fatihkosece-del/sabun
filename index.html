@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sabun Hesaplayıcı</title>
+<meta name="claude:search" content="Türkçe sabun ve kostik hesaplayıcı. Yağları seçip oranlarını girince NaOH veya KOH, su, koku miktarı ve sabun özellikleri hesaplanır; tarifler kaydedilebilir.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#56702c">
+<meta name="apple-mobile-web-app-title" content="Sabun">
+<style>
+:root{--bg:#e9ede3;--card:#fff;--ink:#1f2b1c;--line:#c3cbb6;--olive:#56702c;--warn:#a8420f;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#171c14;--card:#22291e;--ink:#e8eddf;--line:#46523c;--olive:#a9c46c;--warn:#ffa06b;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#171c14;--card:#22291e;--ink:#e8eddf;--line:#46523c;--olive:#a9c46c;--warn:#ffa06b;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:60rem;margin:auto;padding:1rem}h1,h2{font-family:Georgia,serif;color:var(--olive);margin:.2rem 0 .6rem}h2{font-size:1.15rem}
+section{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1rem;margin-bottom:1rem}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:.8rem}
+label{display:block;font-size:.9rem}input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:.4rem;max-width:100%}
+.g input,.g select{width:100%}button{cursor:pointer;border-color:var(--olive)}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:.3rem;border-bottom:1px solid var(--line)}td input{width:5rem}
+.w{color:var(--warn);font-weight:600}.big td{font-size:1.15rem}
+.bar{height:.6rem;background:var(--line);position:relative;min-width:6rem}.bar i{position:absolute;top:0;bottom:0;left:0;background:var(--olive)}
+.scroll{overflow-x:auto}
+@media print{button,.no{display:none}}
+</style></head><body><main>
+<h1>Sabun Hesaplayıcı</h1>
+<section class="g">
+<label>Tarif adı<input id="ad"></label>
+<label>Kostik türü<select id="tur"><option value="n">NaOH (katı sabun)</option><option value="k">KOH %100 (sıvı sabun)</option><option value="k9">KOH %90 (sıvı sabun)</option></select></label>
+<label>Birim<select id="birim"><option value="g">gram</option><option value="oz">ons</option><option value="lb">libre</option></select></label>
+<label>Toplam yağ miktarı<input id="yag" type="number" value="1000" min="0"></label>
+<label>Su yöntemi<select id="yontem"><option value="y">Yağın yüzdesi (ör. 38)</option><option value="k">Kostik konsantrasyonu % (ör. 33)</option><option value="o">Su : kostik oranı (ör. 2)</option></select></label>
+<label>Su değeri<input id="su" type="number" value="38" min="0" step="0.1"></label>
+<label>Süper yağ %<input id="sf" type="number" value="5" min="0" max="20"></label>
+<label>Koku (yağın %’si)<input id="koku" type="number" value="3" min="0" step="0.1"></label>
+</section>
+<section><h2>Yağlar</h2>
+<p class="no"><input id="ara" placeholder="Yağ ara" aria-label="Yağ ara"> <select id="sec"></select> <button id="ekle">Yağ ekle</button></p>
+<div class="scroll"><table><thead><tr><th>Yağ</th><th>Oran %</th><th>Miktar</th><th></th></tr></thead><tbody id="liste"></tbody></table></div>
+<p id="toplam"></p>
+<details class="no"><summary>Yeni yağ ekle veya düzelt</summary><div class="g"><label>Yağ adı<input id="ya"></label><label>KOH SAP (mg, ör. 190)<input id="yk" type="number"></label><label>İsteğe bağlı 9 değer: iyot, laurik, miristik, palmitik, stearik, risinoleik, oleik, linoleik, linolenik<input id="yd" placeholder="85 0 0 14 3 0 69 12 1"></label></div><p><button id="yeni">Yağı kaydet</button> <span id="ym"></span></p></details></section>
+<section><h2>Tarif sonucu</h2><div id="sonuc"></div></section>
+<section><h2>Sabun özellikleri</h2><div class="scroll" id="oz"></div></section>
+<section class="no"><h2>Kayıtlı tarifler</h2><select id="kayit"></select> <button id="kaydet">Tarifi kaydet</button> <button id="ac">Aç</button> <button id="temizle">Yağları temizle</button><p id="msg"></p></section>
+<section class="w">Güvenlik: Eldiven ve gözlük kullanın. Kostiği suya ekleyin, asla suyu kostiğe dökmeyin. Sabun yapmadan önce yağların SAP değerlerini tedarikçinizin belgesiyle veya başka bir hesaplayıcıyla karşılaştırın.</section>
+</main><script>
+// ad, KOH SAP (mg), iyot, laurik, miristik, palmitik, stearik, risinoleik, oleik, linoleik, linolenik
+const P=`Zeytinyağı,190,85,0,0,14,3,0,69,12,1
+Zeytin pirina yağı,188,84,0,0,14,3,0,69,12,2
+Hindistan cevizi yağı,257,10,48,19,9,3,0,8,2,0
+Palm yağı,199,53,0,1,44,5,0,39,10,0
+Palm çekirdeği yağı,247,20,49,16,8,2,0,15,3,0
+Hint yağı,180,86,0,0,0,0,90,4,4,0
+Defne yağı,198,74,25,1,15,1,0,31,26,1
+Tatlı badem yağı,195,99,0,0,7,0,0,71,18,0
+Kayısı çekirdeği yağı,195,100,0,0,6,0,0,66,27,0
+Avokado yağı,186,86,0,0,20,2,0,58,12,0
+Argan yağı,191,95,0,1,14,0,0,46,34,1
+Çörek otu yağı,195,133,0,0,13,3,0,22,60,1
+Üzüm çekirdeği yağı,181,131,0,0,8,4,0,20,68,0
+Ayçiçek yağı,189,133,0,0,7,4,0,16,70,1
+Ayçiçek yağı (yüksek oleik),189,83,0,0,3,4,0,83,4,1
+Kanola yağı,186,110,0,0,4,2,0,61,21,9
+Mısır yağı,192,117,0,0,12,2,0,32,51,1
+Soya yağı,191,131,0,0,11,5,0,24,50,8
+Susam yağı,188,110,0,0,10,5,0,40,43,0
+Fındık yağı,195,97,0,0,5,3,0,75,10,0
+Shea yağı,179,59,0,0,5,40,0,48,6,0
+Kakao yağı,194,37,0,0,28,33,0,35,3,0
+Mango yağı,191,45,0,0,7,42,0,45,3,0
+Jojoba yağı,92,83,0,0,0,0,0,12,0,0
+Kenevir yağı,193,165,0,0,6,2,0,12,57,21
+Buğday ruşeymi yağı,183,128,0,0,17,2,0,17,58,0
+Pirinç kepeği yağı,187,100,0,1,22,3,0,38,34,2
+Babassu yağı,245,15,50,20,11,4,0,10,0,0
+Domuz yağı,198,57,0,1,28,13,0,46,6,0
+Sığır don yağı,200,45,2,6,28,22,1,36,3,1
+Balmumu,94,10,0,0,0,0,0,0,0,0`.split('\n').map(s=>{const[a,...n]=s.split(',');return{a,n:n.map(Number)}});
+const S=`325:Fraksiyone hindistan cevizi yağı
+280:Laurik asit
+275:Murumuru yağı
+257:Hindistan cevizi yağı;Hindistan cevizi yağı 92°
+255:Monoi de Tahiti yağı
+247:Miristik asit;Palm çekirdeği yağı;Palm çekirdeği pulu (hidrojene)
+245:Babassu yağı
+240:Aloe butter
+238:Tucuma tohumu yağı (butter)
+230:Saw palmetto ekstresi
+227:Sade yağ (ghee);Süt yağı (büyükbaş)
+223:Buriti yağı
+220:Saw palmetto yağı
+215:Japon mumu;Palmitik asit
+213:SoapQuick organik
+212:SoapQuick klasik
+208:Tamanu yağı
+205:Cohune yağı;Ucuuba yağı (butter)
+202:Oleik asit
+201:Tavşan yağı
+200:Baobab yağı;Palm olein;Pataua (Patawa) yağı;Sığır don yağı
+199:Palm yağı;Palm stearin;Kırmızı palm yağı (butter)
+198:Domuz yağı;Defne yağı;Mafura yağı (butter);Stearik asit;Walmart GV shortening (don, palm)
+196:At yağı;Deve dikeni yağı;Vizon yağı
+195:Tatlı badem yağı;Kayısı çekirdeği yağı;Çörek otu yağı;Tavuk yağı;Fındık yağı;Makadamya yağı;Kabak çekirdeği yağı;Yabani iğde (sea buckthorn) çekirdek yağı;Devekuşu yağı;Ayı don yağı
+194:Kakao yağı;Pamuk yağı;Ördek yağı;Mowrah yağı (butter);Erik çekirdeği yağı;Haşhaş yağı;Koyun don yağı
+193:Kamelya (çay tohumu) yağı;Crisco yeni (palmli);Kenevir yağı;Jatropha yağı;Neem yağı;Geyik don yağı
+192:Vişne çekirdeği yağı (P. cerasus);Mısır yağı;Crisco eski;Cupuacu yağı (butter);Kaz yağı;Marula yağı;Moringa yağı;Yer fıstığı yağı;Aspir yağı;Soya mumu (tam hidrojene);Keçi don yağı;Yangu (cape chestnut) yağı
+191:Argan yağı;Kpangnan yağı (butter);Mango yağı;Şeftali çekirdeği yağı;Soya yağı;Soya yağı (%27,5 hidrojene)
+190:Siyah frenk üzümü çekirdeği yağı;Hodan yağı;Brezilya cevizi yağı;Kiraz çekirdeği yağı (P. avium);Kızılcık çekirdeği yağı;Emu yağı;Çuha çiçeği yağı;Keten yağı (flax);Kokum yağı;Keten tohumu yağı (linseed);Mango çekirdeği sıvı yağı;Yulaf yağı;Zeytinyağı;Pikan yağı;Perilla yağı;Nar çekirdeği yağı;Aspir yağı (yüksek oleik);Karpuz çekirdeği yağı
+189:Kukui yağı;Ayçiçek yağı;Ayçiçek yağı (yüksek oleik);Ceviz yağı
+188:Badem butter;Andiroba yağı;Ketencik yağı;Makadamya butter;Zeytin pirina yağı;Sacha inchi yağı;Susam yağı;Zapote çekirdeği yağı
+187:Avokado butter;Lif kabağı çekirdeği yağı;Ahududu çekirdeği yağı;Pirinç kepeği yağı;Kuşburnu çekirdeği yağı
+186:Avokado yağı;Kanola yağı;Kanola yağı (yüksek oleik);Antep fıstığı yağı
+185:Yeşil kahve yağı;Illipe yağı;Sal yağı;Somon yağı;Fraksiyone shea yağı
+183:Karanja yağı;Çarkıfelek çekirdeği yağı;Yabani iğde yağı (çekirdek ve meyve);Buğday ruşeymi yağı
+181:Üzüm çekirdeği yağı
+180:Hint yağı;Kavrulmuş kahve yağı;Neatsfoot (sığır ayağı) yağı
+179:Shea yağı
+175:Pracaxi yağı;Kolza yağı (rafine edilmemiş)
+173:Hardal yağı
+172:Brokoli tohumu yağı
+169:Meadowfoam yağı
+168:Habeş (abyssinian) yağı
+162:Muskat butter
+158:Papaya çekirdeği yağı
+144:Havuç tohumu yağı
+106:Sıvı lanolin
+94:Balmumu
+92:Jojoba yağı
+60:Çam katranı (pine tar)
+44:Candelilla mumu`;
+let E=[];try{E=JSON.parse(localStorage.getItem('sabun_yag'))||[]}catch(e){}
+let Y={};
+function yagKur(){Y={};S.split('\n').forEach(l=>{const[k,ads]=l.split(':');ads.split(';').forEach(a=>{const p=P.find(x=>x.a==a);Y[a]=[+k,...(p?p.n.slice(1):[])]})});E.forEach(e=>Y[e.a]=e.n)}
+function secKur(){const q=$('ara').value.toLocaleLowerCase('tr');$('sec').innerHTML='';Object.keys(Y).sort((x,y)=>x.localeCompare(y,'tr')).filter(a=>a.toLocaleLowerCase('tr').includes(q)).forEach(a=>$('sec').add(new Option(a)))}
+const $=id=>document.getElementById(id),f=x=>x.toLocaleString('tr-TR',{maximumFractionDigits:1});
+let R=[],K=[];
+yagKur();
+const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+function ciz(){R=R.map(r=>({a:r.a??P[r.i].a,p:r.p})).filter(r=>Y[r.a]);$('liste').innerHTML=R.map((r,i)=>`<tr><td>${esc(r.a)}<br><small>NaOH SAP ${(Y[r.a][0]*40/56.1/1000).toFixed(3)}</small></td><td><input type="number" min="0" data-i="${i}" value="${r.p}" aria-label="Oran"></td><td id="m${i}"></td><td><button data-sil="${i}">Sil</button></td></tr>`).join('');hesap()}
+function hesap(){
+const W=+$('yag').value,u=$('birim').value,t=$('tur').value,s=+$('su').value,sf=+$('sf').value,m=$('yontem').value;
+let top=0,sap=0;const v=Array(10).fill(0);
+R.forEach((r,i)=>{const p=+r.p;top+=p;$('m'+i).textContent=f(W*p/100)+' '+u;sap+=W*p/100*Y[r.a][0]/1000;Y[r.a].forEach((x,j)=>v[j]+=x*p/100)});
+const tam=Math.abs(top-100)<.01;
+$('toplam').textContent='Toplam: %'+f(top)+(tam?'':' (%100 olmalı)');$('toplam').className=tam?'':'w';
+let hata='';
+if(!R.length||!tam)hata='Sonuç için yağ ekleyin ve oranları toplam %100 yapın.';
+else if(!(W>0))hata='Toplam yağ miktarı 0’dan büyük olmalı.';
+else if(R.some(r=>+r.p<0))hata='Yağ oranı eksi olamaz.';
+else if(!(sf>=0&&sf<=20))hata='Süper yağ 0 ile 20 arasında olmalı.';
+else if(!(s>0)||(m=='k'&&s>=100))hata='Geçerli bir su değeri girin.';
+if(hata){$('sonuc').textContent=hata;$('oz').textContent='';return}
+let L=sap*(1-sf/100)*(t=='n'?40/56.1:1);if(t=='k9')L/=.9;
+const su=m=='y'?W*s/100:m=='k'?L*(100-s)/s:L*s,kk=W*$('koku').value/100,kon=L/(L+su)*100;
+const sat=[['Yağ',W],[t=='n'?'NaOH':'KOH',L],['Su',su],['Koku',kk],['Toplam karışım',W+L+su+kk]];
+$('sonuc').innerHTML='<table class="big">'+sat.map(a=>`<tr><th>${a[0]}</th><td>${f(a[1])} ${u}</td></tr>`).join('')+`</table><p>Kostik konsantrasyonu: %${f(kon)}</p>`+(kon>40?'<p class="w">Konsantrasyon %40’ın üzerinde. Su miktarını artırın.</p>':'')+(sf<3&&t=='n'?'<p class="w">Süper yağ %3’ün altında; sabun sert etkili olabilir.</p>':'');
+const yok=R.filter(r=>+r.p>0&&Y[r.a].length<10).map(r=>r.a);
+if(yok.length){$('oz').textContent='Özellikler hesaplanamadı. Yağ asidi verisi olmayan yağlar: '+yok.join(', ')+'. Bu değerleri “Yeni yağ ekle” bölümünden aynı adla girebilirsiniz. Kostik hesabı bundan etkilenmez.';return}
+const[k,iy,la,mi,pa,st,ri,ol,li,ln]=v;
+const Q=[['Sertlik',la+mi+pa+st,29,54],['Temizleme',la+mi,12,22],['Nemlendirme',ol+li+ln+ri,44,69],['Kabarcıklı köpük',la+mi+ri,14,46],['Kremsi köpük',pa+st+ri,16,48],['İyot',iy,41,70],['INS',k-iy,136,165]];
+$('oz').innerHTML='<table><tr><th>Özellik</th><th>Değer</th><th>Önerilen</th><th></th></tr>'+Q.map(([a,x,lo,hi])=>`<tr><td>${a}</td><td class="${x<lo||x>hi?'w':''}">${f(Math.round(x))} ${x<lo?'(düşük)':x>hi?'(yüksek)':''}</td><td>${lo}–${hi}</td><td><div class="bar"><i style="width:${Math.min(100,x/(a=='INS'?2.6:1))}%"></i></div></td></tr>`).join('')+'</table><p>'+['Laurik','Miristik','Palmitik','Stearik','Risinoleik','Oleik','Linoleik','Linolenik'].map((a,j)=>a+' %'+f(Math.round(v[j+2]))).join(', ')+'</p>';
+}
+function kayitlar(){$('kayit').innerHTML='';K.forEach((k,i)=>$('kayit').add(new Option(k.ad,i)))}
+const A=['ad','tur','birim','yag','yontem','su','sf','koku'];
+let onceki='g';const G={g:1,oz:28.3495,lb:453.592};
+$('birim').onchange=()=>{const u=$('birim').value;$('yag').value=+($('yag').value*G[onceki]/G[u]).toFixed(3);onceki=u;hesap()};
+$('yontem').onchange=()=>{$('su').value={y:38,k:33,o:2}[$('yontem').value];hesap()};
+A.filter(a=>a!='birim'&&a!='yontem').forEach(a=>$(a).oninput=hesap);
+$('ekle').onclick=()=>{if($('sec').value){R.push({a:$('sec').value,p:0})};ciz()};
+$('liste').oninput=e=>{R[e.target.dataset.i].p=e.target.value;hesap()};
+$('liste').onclick=e=>{const i=e.target.dataset.sil;if(i!=null){R.splice(i,1);ciz()}};
+$('temizle').onclick=()=>{R=[];ciz()};
+$('kaydet').onclick=()=>{const k={R:R.map(r=>({...r}))};A.forEach(a=>k[a]=$(a).value);k.ad=k.ad||'Adsız tarif';const j=K.findIndex(x=>x.ad==k.ad);j<0?K.push(k):K[j]=k;kayitlar();try{localStorage.setItem('sabun',JSON.stringify(K));$('msg').textContent='Tarif bu tarayıcıya kaydedildi.'}catch(e){$('msg').textContent='Tarayıcı kaydetmeye izin vermiyor.'}};
+$('ac').onclick=()=>{const k=K[$('kayit').value];if(!k)return;A.forEach(a=>$(a).value=k[a]);onceki=k.birim;R=k.R.map(r=>({...r}));ciz()};
+try{K=JSON.parse(localStorage.getItem('sabun'))||[]}catch(e){}
+kayitlar();$('ara').oninput=secKur;
+$('yeni').onclick=()=>{const a=$('ya').value.trim(),k=+$('yk').value,d=$('yd').value.trim();const x=d?d.split(/[;\s]+/).map(s=>+s.replace(',','.')):[];
+if(!a||!(k>=30&&k<=350)||(d&&(x.length!=9||x.some(n=>!(n>=0&&n<=200))))){$('ym').textContent='Yağ adı, 30–350 arası KOH SAP (mg) ve isterseniz 9 sayı girin.';return}
+E=E.filter(e=>e.a!=a);E.push({a,n:[k,...x]});yagKur();$('ara').value='';secKur();$('sec').value=a;ciz();
+try{localStorage.setItem('sabun_yag',JSON.stringify(E));$('ym').textContent=a+' kaydedildi.'}catch(e){$('ym').textContent=a+' eklendi ama kalıcı kaydedilemedi.'}};
+secKur();R=[{a:'Zeytinyağı',p:60},{a:'Hindistan cevizi yağı',p:25},{a:'Palm yağı',p:15}];ciz();
+</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script></body></html>
