@@ -165,6 +165,8 @@ $('sonuc').innerHTML='<h3>'+esc($('ad').value||'Adsız tarif')+'</h3>'+tablo([['
 +tablo([['<b>Madde</b>','<b>Libre</b>','<b>Ons</b>','<b>Gram</b>'],['Su',...uc(su)],...(na?[['Kostik (NaOH)',...uc(na)]]:[]),...(ko?[[t.endsWith('9')?'Kostik (KOH %90)':'Kostik (KOH)',...uc(ko)]]:[]),['Yağlar',...uc(W)],['Koku',...uc(kk)],['<b>Toplam karışım</b>',...uc(W+L+su+kk)]])
 +tablo([['✓','<b>Yağ</b>','<b>%</b>','<b>Libre</b>','<b>Ons</b>','<b>Gram</b>'],...R.map(r=>['☐',esc(r.a),n2(+r.p),...uc(W*r.p/100)])])
 +(kon>40?'<p class="w">Konsantrasyon %40’ın üzerinde. Su miktarını artırın.</p>':'')+(sf<3&&pk<.5?'<p class="w">Süper yağ %3’ün altında; sabun sert etkili olabilir.</p>':'');
+const yok=R.filter(r=>+r.p>0&&Y[r.a].length<10).map(r=>r.a);
+if(yok.length){$('oz').textContent='Sabun özellikleri hesaplanamadı. Yağ asidi verisi olmayan yağlar: '+yok.join(', ')+'. Bu değerleri “Yeni yağ ekle” bölümünden aynı adla girebilirsiniz. Kostik hesabı bundan etkilenmez.';return}
 const[k,iy,la,mi,pa,st,ri,ol,li,ln]=v;
 const Q=[['Sertlik',la+mi+pa+st,29,54],['Temizleme',la+mi,12,22],['Nemlendirme',ol+li+ln+ri,44,69],['Kabarcıklı köpük',la+mi+ri,14,46],['Kremsi köpük',pa+st+ri,16,48],['İyot',iy,41,70],['INS',k-iy+R.reduce((s,r)=>s+({'Hindistan cevizi yağı':11,'Hindistan cevizi yağı 92°':4}[r.a]||0)*r.p/100,0),136,165]];
 const doy=la+mi+pa+st,dm=ol+li+ln+ri;
