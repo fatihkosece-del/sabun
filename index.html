@@ -31,7 +31,8 @@ table.yaglar tr:nth-child(even){background:#e8fde6}.bar{background:#e9ecef;borde
 #sonuc .w,#oz .w{color:#b02a1a}
 table.asit .bar i{background:#198754}table.kalite tr:nth-last-child(-n+2) .bar{display:none}
 #sonuc .ikili{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(17rem,100%),1fr));gap:0 .8rem;align-items:start}
-@media print{button,.no{display:none!important}:root{--bg:#fff;--card:#fff;--ink:#000;--line:#777;--olive:#333}section{border:0;padding:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+textarea{width:100%;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:.4rem}
+@media print{body.grafiksiz .bar{display:none}body.renksiz{filter:grayscale(1)}button,.no{display:none!important}:root{--bg:#fff;--card:#fff;--ink:#000;--line:#777;--olive:#333}section{border:0;padding:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style></head><body><main>
 <h1>LTSOAPCLC</h1>
 <nav class="no"><button id="s1" aria-pressed="true">Hesaplayıcı</button> <button id="s2" aria-pressed="false">Tariflerim</button></nav>
@@ -52,8 +53,9 @@ table.asit .bar i{background:#198754}table.kalite tr:nth-last-child(-n+2) .bar{d
 <div class="scroll"><table><thead><tr><th>Yağ</th><th>Oran %</th><th>Miktar</th><th></th></tr></thead><tbody id="liste"></tbody></table></div>
 <p id="toplam"></p>
 <details class="no"><summary>Yeni yağ ekle veya düzelt</summary><div class="g"><label>Yağ adı<input id="ya"></label><label>KOH SAP (mg, ör. 190)<input id="yk" type="number"></label><label>İsteğe bağlı 9 değer: iyot, laurik, miristik, palmitik, stearik, risinoleik, oleik, linoleik, linolenik<input id="yd" placeholder="85 0 0 14 3 0 69 12 1"></label></div><p><button id="yeni">Yağı kaydet</button> <span id="ym"></span></p></details></section>
-<section><h2>Tarif özeti</h2><p class="no"><button id="yazdir">Yazdır / PDF kaydet</button> <button id="disa">Dışa aktar (JSON)</button> <label>İçe aktar <input id="ice" type="file" accept=".json"></label></p><div id="sonuc"></div></section>
+<section><h2>Tarif özeti</h2><p class="no"><button id="yazdir">Yazdır / PDF kaydet</button> <button id="disa">Dışa aktar (JSON)</button> <label>İçe aktar <input id="ice" type="file" accept=".json"></label></p><p class="no"><label><input type="checkbox" id="grafik" checked> Grafikleri yazdır</label><label><input type="checkbox" id="renksiz"> Renksiz yazdır</label></p><div id="sonuc"></div></section>
 <section><h2>Sabun özellikleri</h2><div class="scroll" id="oz"></div></section>
+<section><h2>Katkı maddeleri ve notlar</h2><div class="g"><label>Katkı maddeleri<textarea id="katki" rows="4"></textarea></label><label>Notlar<textarea id="notlar" rows="4"></textarea></label></div></section>
 <section class="no"><button id="kaydet">Tarifi kaydet</button> <button id="temizle">Yağları temizle</button><p id="msg"></p></section>
 <section class="w">Güvenlik: Eldiven ve gözlük kullanın. Kostiği suya ekleyin, asla suyu kostiğe dökmeyin. Sabun yapmadan önce yağların SAP değerlerini tedarikçinizin belgesiyle veya başka bir hesaplayıcıyla karşılaştırın.</section>
 </main><script>
@@ -156,7 +158,7 @@ const W=+$('yag').value,u=$('birim').value,t=$('tur').value,s=+$('su').value,sf=
 let top=0,sap=0;const v=Array(10).fill(0);
 R.forEach((r,i)=>{const p=+r.p;top+=p;$('m'+i).textContent=f(W*p/100)+' '+u;sap+=W*p/100*Y[r.a][0]/1000;Y[r.a].forEach((x,j)=>v[j]+=x*p/100)});
 const tam=Math.abs(top-100)<.01;
-$('toplam').textContent='Toplam: %'+f(top)+(tam?'':' (%100 olmalı)');$('toplam').className=tam?'':'w';
+$('toplam').textContent='Toplam: %'+f(top)+' — '+f(W*top/100)+' '+u+(tam?'':' (%100 olmalı)');$('toplam').className=tam?'':'w';
 let hata='';
 if(!R.length||!tam)hata='Sonuç için yağ ekleyin ve oranları toplam %100 yapın.';
 else if(!(W>0))hata='Toplam yağ miktarı 0’dan büyük olmalı.';
@@ -169,13 +171,13 @@ if(!(pk>=0&&pk<=1)){$('sonuc').textContent='KOH payı 0 ile 100 arasında olmal�
 const na=sap*(1-sf/100)*(1-pk)*40/56.1,ko=sap*(1-sf/100)*pk/(t.endsWith('9')?.9:1),L=na+ko;
 const su=m=='y'?W*s/100:m=='k'?L*(100-s)/s:L*s,kk=W*$('koku').value/100,kon=L/(L+su)*100;
 const g=x=>x*G[u],n2=(x,d=2)=>x.toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d});
-const renk=a=>a=='Su'?'su':a.startsWith('Kostik (')?'ko':a=='Yağlar'?'yg':a=='Koku'?'kk':a=='✓'||a=='<b>Madde</b>'?'bas':'';
+const renk=a=>(a=String(a))=='Su'?'su':a.startsWith('Kostik (')?'ko':a=='Yağlar'?'yg':a=='Koku'?'kk':a=='#'||a=='<b>Madde</b>'?'bas':'';
 const tablo=(x,c)=>'<div class="scroll"><table class="'+c+'">'+x.map(s=>'<tr class="'+renk(s[0])+'">'+s.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table></div>';
 const uc=x=>[n2(g(x)/453.592,3),n2(g(x)/28.3495),n2(g(x))];
 $('sonuc').innerHTML='<h3>'+esc($('ad').value||'Adsız tarif')+'</h3>'+'<div class="ikili">'+tablo([['Toplam yağ',n2(g(W),0)+' g'],[{y:'Yağ ağırlığının yüzdesi olarak su',k:'Girilen kostik konsantrasyonu',o:'Girilen su : kostik oranı'}[m],(m=='o'?'':'%')+f(s)],['Süper yağ','%'+f(sf)],['<b>Kostik konsantrasyonu</b>','<b>%'+n2(kon,3)+'</b>'],['Su : kostik oranı',n2(su/L,4)+' : 1'],],'ozet')+(()=>{const tv=!R.some(r=>+r.p>0&&Y[r.a].length<10),d=v[2]+v[3]+v[4]+v[5],dm=v[6]+v[7]+v[8]+v[9],ins=v[0]-v[1]+R.reduce((z,r)=>z+({'Hindistan cevizi yağı':11,'Hindistan cevizi yağı 92°':4}[r.a]||0)*r.p/100,0);
 return tablo([['Doymuş : doymamış oranı',tv&&d+dm?Math.round(100*d/(d+dm))+' : '+Math.round(100*dm/(d+dm)):'veri eksik'],['İyot',tv?Math.round(v[1]):'veri eksik'],['INS',tv?Math.round(ins):'veri eksik'],['Koku oranı',f(kk/W*1000)+' g/kg'],['Koku ağırlığı',n2(g(kk),0)+' g']],'ozet')})()+'</div>'
 +tablo([['<b>Madde</b>','<b>Libre</b>','<b>Ons</b>','<b>Gram</b>'],['Su',...uc(su)],...(na?[['Kostik (NaOH)',...uc(na)]]:[]),...(ko?[[t.endsWith('9')?'Kostik (KOH %90)':'Kostik (KOH)',...uc(ko)]]:[]),['Yağlar',...uc(W)],['Koku',...uc(kk)],['<b>Toplam karışım</b>',...uc(W+L+su+kk)]],'madde')
-+tablo([['✓','<b>Yağ</b>','<b>%</b>','<b>Libre</b>','<b>Ons</b>','<b>Gram</b>'],...R.map(r=>['☐',esc(r.a),n2(+r.p),...uc(W*r.p/100)])],'yaglar')
++tablo([['#','✓','<b>Yağ</b>','<b>%</b>','<b>Libre</b>','<b>Ons</b>','<b>Gram</b>'],...R.map((r,i)=>[i+1,'☐',esc(r.a),n2(+r.p),...uc(W*r.p/100)]),['','','<b>Toplamlar</b>','<b>'+n2(top)+'</b>',...uc(W*top/100).map(x=>'<b>'+x+'</b>')]],'yaglar')
 +(kon>40?'<p class="w">Konsantrasyon %40’ın üzerinde. Su miktarını artırın.</p>':'')+(sf<3&&pk<.5?'<p class="w">Süper yağ %3’ün altında; sabun sert etkili olabilir.</p>':'');
 const yok=R.filter(r=>+r.p>0&&Y[r.a].length<10).map(r=>r.a);
 if(yok.length){$('oz').textContent='Sabun özellikleri hesaplanamadı. Yağ asidi verisi olmayan yağlar: '+yok.join(', ')+'. Bu değerleri “Yeni yağ ekle” bölümünden aynı adla girebilirsiniz. Kostik hesabı bundan etkilenmez.';return}
@@ -187,9 +189,9 @@ $('oz').innerHTML='<table class="kalite"><tr class="bas"><th>Özellik</th><th>De
 function kayitlar(){$('kayit').innerHTML=K.length?'<div class="scroll"><table>'+K.map((k,i)=>`<tr><td><b>${esc(k.ad)}</b><br><small>${k.R.map(r=>esc(r.a??P[r.i].a)+' %'+esc(String(r.p))).join(', ')}</small></td><td><button data-al="${i}">İşleme al</button> <button data-kaldir="${i}">Sil</button></td></tr>`).join('')+'</table></div>':'Henüz kayıtlı tarif yok. Hesaplayıcıda tarifinizi hazırlayıp “Tarifi kaydet” düğmesine basın.'}
 function sekme(t){document.body.classList.toggle('t',t);$('s1').setAttribute('aria-pressed',!t);$('s2').setAttribute('aria-pressed',t);scrollTo(0,0)}
 function sakla(){try{localStorage.setItem('sabun',JSON.stringify(K));return true}catch(e){return false}}
-const A=['ad','tur','kp','birim','yag','yontem','su','sf','koku'];
+const A=['ad','katki','notlar','tur','kp','birim','yag','yontem','su','sf','koku'];
 let onceki='g';const G={g:1,oz:28.3495,lb:453.592};
-$('birim').onchange=()=>{const u=$('birim').value;$('yag').value=+($('yag').value*G[onceki]/G[u]).toFixed(3);onceki=u;hesap()};
+$('birim').onchange=()=>{const u=$('birim').value;const x=$('yag').value*G[onceki]/G[u],y=Math.round(x*100)/100;$('yag').value=Math.abs(x-y)<.001?y:+x.toFixed(6);onceki=u;hesap()};
 $('yontem').onchange=()=>{$('su').value={y:38,k:33,o:2}[$('yontem').value];hesap()};
 A.filter(a=>a!='birim'&&a!='yontem').forEach(a=>$(a).oninput=hesap);
 $('ekle').onclick=()=>{if($('sec').value){R.push({a:$('sec').value,p:0})};ciz()};
@@ -203,7 +205,7 @@ if(d.al!=null){const k=K[d.al];A.forEach(a=>$(a).value=k[a]??$(a).defaultValue);
 if(d.kaldir!=null&&confirm('“'+K[d.kaldir].ad+'” silinsin mi?')){K.splice(d.kaldir,1);sakla();kayitlar()}};
 try{K=JSON.parse(localStorage.getItem('sabun'))||[]}catch(e){}
 kayitlar();$('ara').oninput=secKur;
-$('yazdir').onclick=()=>print();
+$('yazdir').onclick=()=>{document.body.classList.toggle('grafiksiz',!$('grafik').checked);document.body.classList.toggle('renksiz',$('renksiz').checked);print()};
 $('disa').onclick=()=>{const k={R,yaglar:E};A.forEach(a=>k[a]=$(a).value);const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(k)],{type:'application/json'}));l.download=(k.ad||'tarif').replace(/[\\/:*?"<>|]/g,'-')+'.json';l.click()};
 $('ice').onchange=async e=>{try{const k=JSON.parse(await e.target.files[0].text());if(!Array.isArray(k.R))throw 0;
 (k.yaglar||[]).forEach(y=>{if(typeof y.a=='string'&&Array.isArray(y.n)&&y.n.every(Number.isFinite)){E=E.filter(x=>x.a!=y.a);E.push(y)}});yagKur();secKur();
